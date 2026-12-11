@@ -110,11 +110,13 @@ def evento(cod, acao, detalhe=''):
 # ---- produtos ----
 
 def salvar_produtos(linhas):
-    """linhas: iterável de (cod, nome, ean, familia). Não apaga o modo_ne já escolhido."""
+    """linhas: iterável de (cod, nome, ean, familia). Não apaga o modo_ne já escolhido nem as
+    famílias ajustadas à mão (chave começando com MANUAL)."""
     with transacao() as c:
         c.executemany(
             'INSERT INTO produtos(cod,nome,ean,familia) VALUES (?,?,?,?) '
-            'ON CONFLICT(cod) DO UPDATE SET nome=excluded.nome, ean=excluded.ean, familia=excluded.familia',
+            'ON CONFLICT(cod) DO UPDATE SET nome=excluded.nome, ean=excluded.ean, '
+            "familia=CASE WHEN produtos.familia LIKE 'MANUAL%' THEN produtos.familia ELSE excluded.familia END",
             list(linhas))
 
 

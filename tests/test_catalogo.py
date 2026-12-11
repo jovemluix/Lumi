@@ -59,3 +59,29 @@ def test_le_arquivo_env(tmp_path, monkeypatch):
     assert 'LUMI_TESTE_B' not in os.environ
     assert os.environ['LUMI_TESTE_C'] == 'ja_definida'
     monkeypatch.delenv('LUMI_TESTE_A')
+
+
+def test_leve_pague_como_tamanho():
+    from app import catalogo
+    assert catalogo.tamanho('INSET AERO SBP L450P300ML MULTI CITRON*')[4] == 'L450P300ML'
+    assert catalogo.tamanho('INSET AERO SBP LV450MLPG300ML ANTI AEDES')[4] == 'L450P300ML'
+    assert catalogo.tamanho('DESOD BOM AR AERO LV.450 PG.360ML LAV')[4] == 'L450P360ML'
+    assert catalogo.tamanho('DESOD BOM AR REF 12ML L3P2UN LAV')[4] == '12ML'   # quantidade não é tamanho
+    fam = catalogo.descobrir_familias([
+        ('6099', 'INSET AERO SBP L450P300ML MULTI CITRON*'),
+        ('6100', 'INSET AERO SBP L450P300ML MULTI INSET*'),
+        ('153069', 'INSET AERO SBP LV450MLPG300ML ANTI AEDES'),
+        ('94401', 'INSET AERO SBP 380ML MULTI INSET *'),
+    ])
+    assert fam['6099'] == fam['6100'] == fam['153069'] and '94401' not in fam
+
+
+def test_kit_com_varias_unidades_fica_em_outra_familia():
+    from app import catalogo
+    fam = catalogo.descobrir_familias([
+        ('1', 'DESOD BOM AR ELET REF 16ML FRAMB/JASMIM'),
+        ('2', 'DESOD BOM AR ELET REF 16ML LIRIO BCO/ALGO'),
+        ('3', 'DESOD BOM AR ELET REF 16ML 2UN EMB ECON JARD ROSAS'),
+        ('4', 'DESOD BOM AR ELET REF 16ML 2UN LIRIO BCO/ALGOD'),
+    ])
+    assert fam['1'] == fam['2'] and fam['3'] == fam['4'] and fam['1'] != fam['3']

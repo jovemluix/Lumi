@@ -27,16 +27,25 @@
   </span>
 </form>
 
-{% if familia %}
 <section class="cartao">
-  <h2>Família ({{ familia|length }})</h2>
+  <h2>Família{% if familia %} ({{ familia|length }}){% endif %}</h2>
+  {% if erro %}<p class="erro">{{ erro }}</p>{% endif %}
+  {% if familia %}
   <ul class="info">
   {% for c, nome, st in familia %}
     <li><a href="/produto/{{ c }}">{{ c }}</a> · {{ nome }} <span class="etiqueta">{{ status.get(st, 'fora da fila') }}</span></li>
   {% endfor %}
   </ul>
+  {% else %}
+  <p class="dica">Sem família: no NE sai {{ 'sozinho' if (p.modo_ne or modo_auto) == 'sozinho' else 'repetido' }}.</p>
+  {% endif %}
+  <form method="post" action="/acao/{{ p.cod }}" class="acoes">
+    <label>Juntar com os códigos <input name="codigos" placeholder="ex.: 79982 79978" autocomplete="off"></label>
+    <button name="acao" value="juntar" class="secundario">Juntar</button>
+    {% if familia %}<button name="acao" value="separar" class="link">Tirar este da família</button>{% endif %}
+  </form>
+  <p class="dica">Junta também quem já está na família de cada código. O NE de todos é refeito na hora.</p>
 </section>
-{% endif %}
 
 <section class="cartao">
   <h2>Histórico</h2>

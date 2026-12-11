@@ -135,3 +135,38 @@ def test_imagem_ja_recortada_nao_passa_no_recorte(ambiente, monkeypatch):
     # foto comum (sem transparência) continua indo para o recorte
     buf2 = io.BytesIO(); im.convert('RGB').save(buf2, 'JPEG')
     assert not recorte.ja_recortada(Image.open(buf2))
+
+
+def test_juntar_e_separar_familia(ambiente, tmp_path):
+    from app import catalogo, db, pipeline
+    csv = tmp_path / 'cad.csv'
+    csv.write_text('Cod. produto;Produto;EAN\n'
+                   '1;DESOD BOM AR AW LED REF 16ML LAV&GERANIO;1\n'
+                   '2;DESOD BOM AR ELET REF 16ML LIRIO BCO/ALGO;2\n'
+                   '3;DESOD BOM AR ELET REF 16ML FRAMB/JASMIM;3\n', encoding='utf-8')
+    catalogo.importar(str(csv))
+    assert db.familia(db.produto('1')['familia']) == []          # nome diferente: sem família
+    assert pipeline.juntar_familia('1', ['2', '999']) == ['999']  # 999 não existe
+    assert sorted(db.familia(db.produto('1')['familia'])) == ['1', '2', '3']   # trouxe a família do 2
+    catalogo.importar(str(csv))                                    # reimportar não desfaz
+    assert sorted(db.familia(db.produto('3')['familia'])) == ['1', '2', '3']
+    pipeline.separar_da_familia('3')
+    assert sorted(db.familia(db.produto('1')['familia'])) == ['1', '2']
+    assert db.familia(db.produto('3')['familia']) == ['3']
+    pipeline.separar_da_familia('2')                               # sobrou 1: ninguém tem família
+    assert db.familia(db.produto('1')['familia']) == ['1']
+
+
+def test_tela_juntar(ambiente, tmp_path):
+    from app import catalogo, db
+    from app.web import app
+    csv = tmp_path / 'cad.csv'
+    csv.write_text('Cod. produto;Produto;EAN\n1;PRODUTO A 1KG;1\n2;OUTRO B 2KG;2\n', encoding='utf-8')
+    catalogo.importar(str(csv))
+    with TestClient(app) as c:
+        assert 'Juntar com os códigos' in c.get('/produto/1').text
+        r = c.post('/acao/1', data={'acao': 'juntar', 'codigos': '2'}, follow_redirects=False)
+        assert r.status_code == 303
+        assert sorted(db.familia(db.produto('1')['familia'])) == ['1', '2']
+        r = c.post('/acao/1', data={'acao': 'juntar', 'codigos': '77'}, follow_redirects=True)
+        assert 'Fora do cadastro: 77' in r.text

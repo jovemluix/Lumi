@@ -139,6 +139,43 @@ def trocar_modo_ne(cod, modo):
         publicar_ne(cod)
 
 
+def atualizar_ne(cods):
+    """Refaz a prévia (quem tem recorte) e republica o NE (quem já está aprovado)."""
+    for c in dict.fromkeys(cods):
+        if arq_recorte(c).exists():
+            gerar_previa_ne(c)
+        if (db.imagem(c) or {}).get('status') == 'aprovado':
+            publicar_ne(c)
+
+
+def juntar_familia(cod, outros):
+    """Junta o produto (e a família dele) com outros códigos (e as famílias deles).
+    Devolve os códigos que não estão no cadastro (esses ficam de fora)."""
+    validos = [c for c in dict.fromkeys(outros) if c != cod and db.produto(c)]
+    invalidos = [c for c in outros if not db.produto(c)]
+    if not validos:
+        return invalidos
+    membros = []
+    for c in [cod] + validos:
+        membros += db.familia(db.produto(c)['familia']) or [c]
+    membros = list(dict.fromkeys(membros))
+    db.definir_familia(membros, 'MANUAL ' + cod)
+    for c in membros:
+        db.evento(c, 'familia', 'juntado com ' + ', '.join(x for x in membros if x != c))
+    atualizar_ne(membros)
+    return invalidos
+
+
+def separar_da_familia(cod):
+    """Tira o produto da família (ele passa a sair repetido ou sozinho no NE)."""
+    antigos = [c for c in db.familia(db.produto(cod)['familia']) if c != cod]
+    db.definir_familia([cod], 'MANUAL SEPARADO ' + cod)
+    if len(antigos) == 1:   # quem sobrou sozinho também deixa de ter família
+        db.definir_familia(antigos, 'MANUAL SEPARADO ' + antigos[0])
+    db.evento(cod, 'familia', 'separado da família')
+    atualizar_ne([cod] + antigos)
+
+
 def receber_envio(cod, dados, nome_arquivo, prioridade=10):
     """Portal: alguém mandou uma foto. Vira a original e entra na frente da fila."""
     Image.open(io.BytesIO(dados)).verify()   # garante que é imagem

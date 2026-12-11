@@ -95,17 +95,18 @@ def lista(request: Request, status: str, pagina: int = 1):
 
 
 @app.get('/produto/{cod}')
-def produto(request: Request, cod: str):
+def produto(request: Request, cod: str, erro: str = ''):
     prod = db.produto(cod)
     if not prod:
         raise HTTPException(404, 'Código não está no cadastro')
     familia = db.familia(prod['familia'])
+    familia = familia if len(familia) > 1 else []
     return modelos.TemplateResponse(request, 'produto.html', {
         'p': prod, 'img': db.imagem(cod), 'ne': db.ne(cod),
         'familia': [(c, db.produto(c)['nome'], (db.imagem(c) or {}).get('status', '')) for c in familia],
         'modo_auto': catalogo.modo_ne_automatico(prod['nome']),
         'eventos': db.consulta('SELECT * FROM eventos WHERE cod=? ORDER BY id DESC LIMIT 20', cod),
-        'status': STATUS,
+        'status': STATUS, 'erro': erro,
     })
 
 
@@ -167,7 +168,7 @@ async def importar(request: Request, arquivo: UploadFile = File(...)):
 
 
 @app.post('/acao/{cod}')
-def acao(request: Request, cod: str, acao: str = Form(...), motivo: str = Form('')):
+def acao(request: Request, cod: str, acao: str = Form(...), motivo: str = Form(''), codigos: str = Form('')):
     if not db.produto(cod):
         raise HTTPException(404)
     if acao == 'aprovar':
@@ -180,6 +181,16 @@ def acao(request: Request, cod: str, acao: str = Form(...), motivo: str = Form('
         pipeline.trocar_modo_ne(cod, acao)
     elif acao == 'buscar_de_novo':
         db.enfileirar([cod], prioridade=5, refazer=True)
+    elif acao == 'juntar':
+        outros = codigos_do_texto(codigos)
+        if not outros:
+            return RedirectResponse(f'/produto/{cod}?erro=Digite os códigos para juntar', status_code=303)
+        invalidos = pipeline.juntar_familia(cod, outros)
+        if invalidos:
+            return RedirectResponse(f"/produto/{cod}?erro=Fora do cadastro: {', '.join(invalidos)}", status_code=303)
+        return RedirectResponse(f'/produto/{cod}', status_code=303)
+    elif acao == 'separar':
+        pipeline.separar_da_familia(cod)
     else:
         raise HTTPException(400, 'ação desconhecida')
     return voltar(request)

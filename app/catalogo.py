@@ -5,6 +5,11 @@ from collections import defaultdict
 
 # Tamanho no nome: 500ML, 400G, 1,5L, 5KG, 12UN...
 RE_TAMANHO = re.compile(r'(?<![A-Z0-9])(\d+(?:[.,]\d+)?)\s?(KG|G|GR|ML|L|LT|UN|UND|M|CM|MM|W|V)(?![A-Z])')
+# Promoção "leve X pague Y" no lugar do tamanho: L450P300ML, LV450MLPG300ML, LV.450 PG.360ML, LEVE 500ML PAGUE 400ML.
+# Quantidade (L3P2UN) não é tamanho e fica de fora.
+_NUM = r'(\d+(?:[.,]\d+)?)'
+RE_LEVE_PAGUE = re.compile(r'(?<![A-Z0-9])(?:LEVE|LV|L)\.?\s?' + _NUM + r'\s?(?:KG|GR|ML|LT|G|L)?\s?'
+                           r'(?:PAGUE|PG|P)\.?\s?' + _NUM + r'\s?(KG|GR|ML|LT|G|L)(?![A-Z])')
 
 # Palavras que indicam produto que aparece SOZINHO no NE (eletro, utilidades, automotivo...).
 PALAVRAS_SOZINHO = {
@@ -31,11 +36,23 @@ def normalizar(nome):
 
 
 def tamanho(nome):
-    """Devolve (valor, unidade, início, fim) do tamanho no nome, ou None."""
-    m = RE_TAMANHO.search(normalizar(nome))
-    if not m:
+    """Devolve (valor, unidade, início, fim, texto) do tamanho no nome, ou None.
+    texto é a forma padronizada, para escritas diferentes do mesmo tamanho caírem na mesma família
+    (L450P300ML e LV450MLPG300ML viram L450P300ML). No leve/pague, valor é o que se paga."""
+    n = normalizar(nome)
+    achados = []
+    m = RE_TAMANHO.search(n)
+    if m:
+        achados.append((m.start(), float(m.group(1).replace(',', '.')), m.group(2), m.end(),
+                        f'{m.group(1)}{m.group(2)}'))
+    m = RE_LEVE_PAGUE.search(n)
+    if m:
+        achados.append((m.start(), float(m.group(2).replace(',', '.')), m.group(3), m.end(),
+                        f'L{m.group(1)}P{m.group(2)}{m.group(3)}'))
+    if not achados:
         return None
-    return float(m.group(1).replace(',', '.')), m.group(2), m.start(), m.end()
+    ini, valor, unidade, fim, texto = min(achados)
+    return valor, unidade, ini, fim, texto
 
 
 def chaves_familia(nome):
@@ -46,8 +63,12 @@ def chaves_familia(nome):
     t = tamanho(n)
     if not t:
         return None, None
-    _, _, ini, fim = t
-    antes, tam, depois = n[:ini].strip(), n[ini:fim].replace(' ', ''), n[fim:].strip()
+    _, _, ini, fim, tam = t
+    antes, depois = n[:ini].strip(), n[fim:].strip()
+    # kit com várias unidades (2UN, L3P2UN) é outro produto: fica numa família separada da unidade
+    kit = re.match(r'(?:L\d+P\d+UN|\d+\s?UN[D]?)\b', depois)
+    if kit:
+        tam, depois = f'{tam} {kit.group(0).replace(" ", "")}', depois[kit.end():].strip()
     a = f'{antes} {tam}' if depois else None
     toks = antes.split()
     b = f"{' '.join(toks[:-1])} {tam}" if len(toks) >= 3 and not depois else None
