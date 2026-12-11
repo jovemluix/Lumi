@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titulo %}{{ p.cod }}{% endblock %}
+{% block conteudo %}
+<h1>{{ p.cod }} · {{ p.nome }}</h1>
+<p class="dica">EAN {{ p.ean or '—' }} ·
+  Situação: <b>{{ status.get(img.status, 'fora da fila') if img else 'fora da fila' }}</b>
+  {% if img and img.recorte_por %}· recorte: {{ img.recorte_por }}{% endif %}</p>
+
+{% if img %}
+<div class="fotos grande">
+  <figure><img src="/img/original/{{ p.cod }}" alt="Original" onerror="this.parentNode.hidden=true"><figcaption>Original</figcaption></figure>
+  <figure class="xadrez"><img src="/img/recorte/{{ p.cod }}" alt="ECOM" onerror="this.parentNode.hidden=true"><figcaption>ECOM</figcaption></figure>
+  <figure class="xadrez"><img src="/img/{{ 'ne' if img.status == 'aprovado' else 'previa' }}/{{ p.cod }}" alt="NE" onerror="this.parentNode.hidden=true"><figcaption>NE{% if ne %} ({{ ne.arranjo }}: {{ ne.composicao|join(', ') }}){% endif %}</figcaption></figure>
+</div>
+{% if img.alertas %}<ul class="alertas">{% for a in img.alertas %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
+{% if img.erro %}<p class="erro">{{ img.erro }}</p>{% endif %}
+{% endif %}
+
+<form method="post" action="/acao/{{ p.cod }}" class="acoes">
+  {% if img and img.status == 'revisar' %}<button name="acao" value="aprovar">Aprovar</button>{% endif %}
+  <button name="acao" value="buscar_de_novo" class="secundario">Processar de novo</button>
+  <button name="acao" value="refazer_photoroom" class="secundario">Refazer (Photoroom)</button>
+  <span class="modo">Imagem do NE quando não tem família:
+    <button name="acao" value="auto" class="{{ '' if not p.modo_ne else 'link' }}">automático ({{ modo_auto }})</button>
+    <button name="acao" value="repetir" class="{{ '' if p.modo_ne == 'repetir' else 'link' }}">repetir</button>
+    <button name="acao" value="sozinho" class="{{ '' if p.modo_ne == 'sozinho' else 'link' }}">sozinho</button>
+  </span>
+</form>
+
+{% if familia %}
+<section class="cartao">
+  <h2>Família ({{ familia|length }})</h2>
+  <ul class="info">
+  {% for c, nome, st in familia %}
+    <li><a href="/produto/{{ c }}">{{ c }}</a> · {{ nome }} <span class="etiqueta">{{ status.get(st, 'fora da fila') }}</span></li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="cartao">
+  <h2>Histórico</h2>
+  <ul class="info">
+  {% for e in eventos %}<li>{{ e.acao }} {{ e.detalhe }}</li>{% else %}<li>Sem registros.</li>{% endfor %}
+  </ul>
+</section>
+{% endblock %}

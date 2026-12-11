@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <h1>{{ titulo }} <small>({{ total }})</small></h1>
+  {% if status == 'revisar' and itens %}
+  <form method="post" action="/aprovar_sem_alertas"
+        onsubmit="return confirm('Aprovar todas as imagens para revisar que não têm nenhum alerta?')">
+    <button class="secundario">Aprovar todos sem alerta</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if not itens %}<p class="vazio">Nada aqui.</p>{% endif %}
+
+<div class="grade">
+{% for i in itens %}
+  <article class="item {{ 'com-alerta' if i.alertas }}">
+    <header>
+      <a href="/produto/{{ i.cod }}"><b>{{ i.cod }}</b></a> · {{ i.nome }}
+      {% if i.familia %}<span class="etiqueta">família</span>{% endif %}
+      {% if i.recorte_por %}<span class="etiqueta">{{ i.recorte_por }}</span>{% endif %}
+    </header>
+    {% if status in ('revisar', 'aprovado') %}
+    <div class="fotos">
+      <figure><img loading="lazy" src="/img/original/{{ i.cod }}" alt="Original"><figcaption>Original</figcaption></figure>
+      <figure class="xadrez"><img loading="lazy" src="/img/recorte/{{ i.cod }}" alt="Recorte"><figcaption>ECOM</figcaption></figure>
+      <figure class="xadrez"><img loading="lazy" src="/img/{{ 'ne' if status == 'aprovado' else 'previa' }}/{{ i.cod }}" alt="NE"><figcaption>NE</figcaption></figure>
+    </div>
+    {% endif %}
+    {% if i.alertas %}<ul class="alertas">{% for a in i.alertas %}<li>{{ a }}</li>{% endfor %}</ul>{% endif %}
+    {% if i.erro %}<p class="erro">{{ i.erro }}</p>{% endif %}
+    <form method="post" action="/acao/{{ i.cod }}" class="acoes">
+      {% if status == 'revisar' %}
+        <button name="acao" value="aprovar">Aprovar</button>
+        <button name="acao" value="refazer_photoroom" class="secundario" title="Recorta de novo na Photoroom (gasta 1 da cota)">Refazer (Photoroom)</button>
+        <button name="acao" value="rejeitar" class="perigo">Rejeitar</button>
+      {% elif status in ('erro', 'sem_foto', 'rejeitado') %}
+        <button name="acao" value="buscar_de_novo" class="secundario">Tentar de novo</button>
+        <a class="botao secundario" href="/enviar">Enviar foto</a>
+      {% elif status == 'aprovado' %}
+        <button name="acao" value="refazer_photoroom" class="secundario">Refazer (Photoroom)</button>
+      {% endif %}
+      {% if status in ('revisar', 'aprovado') %}
+      <span class="modo">NE:
+        <button name="acao" value="{{ 'sozinho' if i.modo_ne != 'sozinho' else 'repetir' }}" class="link"
+                title="Trocar entre repetir o produto e mostrar sozinho">
+          {{ {'repetir': 'repete', 'sozinho': 'sozinho', '': 'automático'}[i.modo_ne or ''] }} ↺
+        </button>
+      </span>
+      {% endif %}
+    </form>
+  </article>
+{% endfor %}
+</div>
+
+{% if paginas > 1 %}
+<nav class="paginas">
+  {% if pagina > 1 %}<a href="?pagina={{ pagina - 1 }}">← anterior</a>{% endif %}
+  <span>página {{ pagina }} de {{ paginas }}</span>
+  {% if pagina < paginas %}<a href="?pagina={{ pagina + 1 }}">próxima →</a>{% endif %}
+</nav>
+{% endif %}
+{% endblock %}

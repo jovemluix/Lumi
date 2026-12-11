@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titulo %}Enviar fotos{% endblock %}
+{% block conteudo %}
+<h1>Enviar fotos</h1>
+{% if ok %}<p class="aviso ok">{{ ok }}</p>{% endif %}
+{% if erro %}<p class="aviso erro">{{ erro }}</p>{% endif %}
+
+<form class="cartao" method="post" action="/enviar" enctype="multipart/form-data">
+  <p>Mande a foto do produto como ela vier (do fornecedor, do site, do celular). O sistema melhora,
+     tira o fundo, monta o ECOM e o NE e coloca na fila de revisão, na frente dos outros.</p>
+  <label>Fotos
+    <input type="file" name="arquivos" accept="image/*" multiple required>
+  </label>
+  <p class="dica">Dê a cada arquivo o nome do código do produto (ex.: <i>1770.png</i>), ou escreva os códigos
+     abaixo na mesma ordem dos arquivos.</p>
+  <label>Códigos (opcional)
+    <input type="text" name="codigos" placeholder="1770 1787 1772">
+  </label>
+  <label class="caixa"><input type="checkbox" name="mesma_familia" value="1">
+    São fragrâncias/sabores da mesma família (montar o NE juntos)</label>
+  <button>Enviar</button>
+</form>
+{% endblock %}

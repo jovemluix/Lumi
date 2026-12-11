@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block titulo %}Painel{% endblock %}
+{% block conteudo %}
+<h1>Painel</h1>
+
+<section class="numeros">
+  {% for chave, rotulo in status.items() %}
+  <a class="numero {{ chave }}" href="/lista/{{ chave }}">
+    <strong>{{ contagem.get(chave, 0) }}</strong><span>{{ rotulo }}</span>
+  </a>
+  {% endfor %}
+</section>
+
+<section class="cartao">
+  <h2>Situação</h2>
+  <ul class="info">
+    <li><b>Cadastro:</b> {{ produtos }} produtos, {{ familias }} famílias</li>
+    <li><b>Processando agora:</b> {{ atual or 'nada' }}</li>
+    <li><b>Recorte:</b> {{ cfg.recorte }}{% if not cfg.photoroom %} (Photoroom não configurada: só recorte grátis){% endif %}</li>
+    <li><b>Photoroom este mês:</b> {{ cota }} de {{ cota_total }} imagens</li>
+    <li><b>Checagem por IA:</b> {{ 'ligada' if cfg.ia else 'desligada (sem chave)' }}</li>
+    <li><b>Destino:</b> {{ 'pasta local + Nova Era Sync' if cfg.destino == 'novaerasync' else 'pasta local (dados/saida)' }}</li>
+  </ul>
+</section>
+
+<section class="duas">
+  <form class="cartao" method="post" action="/fila">
+    <h2>Colocar códigos na fila</h2>
+    <p class="dica">Um ou vários códigos internos, separados por espaço, vírgula ou linha. O sistema busca a foto nos sites.</p>
+    <textarea name="codigos" rows="5" placeholder="1770 1787 1772" required></textarea>
+    <label>Prioridade
+      <select name="prioridade">
+        <option value="0">Normal</option>
+        <option value="5">Alta (oferta)</option>
+      </select>
+    </label>
+    <button>Adicionar à fila</button>
+  </form>
+
+  <form class="cartao" method="post" action="/importar" enctype="multipart/form-data">
+    <h2>Importar cadastro</h2>
+    <p class="dica">CSV com as colunas <i>Cod. produto</i>, <i>Produto</i> e <i>EAN</i>. As famílias são encontradas pelo nome. Pode importar de novo quando o cadastro mudar.</p>
+    <input type="file" name="arquivo" accept=".csv" required>
+    <button>Importar</button>
+  </form>
+</section>
+{% endblock %}
