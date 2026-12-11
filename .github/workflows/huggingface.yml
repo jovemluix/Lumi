@@ -1,0 +1,24 @@
+# Publica o Lumi no Hugging Face Spaces a cada push no main.
+# Precisa, no GitHub (Settings > Secrets and variables > Actions):
+#   secret   HF_TOKEN  = token do Hugging Face com permissão de escrita
+#   variable HF_SPACE  = usuario/nome-do-space (ex.: jovemluix/lumi)
+name: Publicar no Hugging Face
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    if: ${{ vars.HF_SPACE != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Enviar para o Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: git push --force "https://hf:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" HEAD:main

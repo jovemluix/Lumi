@@ -11,6 +11,10 @@ RUN sh scripts/baixar_modelo.sh /app/modelos
 
 COPY app app
 
+# Roda como usuário comum (uid 1000), que é o que o Hugging Face Spaces exige.
+RUN useradd -m -u 1000 lumi && mkdir -p /dados && chown lumi /dados
+USER lumi
+
 ENV DADOS_DIR=/dados MODELO_BIREFNET=/app/modelos/birefnet-general.onnx
 VOLUME /dados
 EXPOSE 8000

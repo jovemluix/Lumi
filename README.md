@@ -1,3 +1,13 @@
+---
+title: Lumi
+emoji: 🖼️
+colorFrom: indigo
+colorTo: yellow
+sdk: docker
+app_port: 8000
+pinned: false
+---
+
 # Lumi · banco de imagens automático
 
 Sistema que monta o banco de imagens de produtos sozinho:
@@ -67,6 +77,26 @@ sh scripts/baixar_modelo.sh
 uvicorn app.web:app --port 8000
 ```
 
+## Testar no Hugging Face Spaces (grátis)
+
+O cabeçalho no topo deste README já configura o Space (Docker, porta 8000).
+
+1. Em huggingface.co, crie um **Space** com SDK **Docker**, modelo *Blank*, hardware
+   *CPU basic* (grátis) e visibilidade **Private**.
+2. Em *Settings > Access Tokens* do Hugging Face, crie um token com permissão **Write**.
+3. No GitHub, em *Settings > Secrets and variables > Actions* deste repositório:
+   - aba *Secrets*: `HF_TOKEN` = o token do passo 2;
+   - aba *Variables*: `HF_SPACE` = `usuario/nome-do-space`.
+4. Em *Actions*, rode **Publicar no Hugging Face** (depois disso, todo push no `main` publica sozinho).
+5. No Space, em *Settings > Variables and secrets*, coloque as chaves (ex.: `PHOTOROOM_API_KEY`)
+   como **secrets**, nunca como variáveis.
+
+Limites do plano grátis: o Space dorme depois de um tempo sem uso, e **o banco e as imagens são
+apagados quando ele reinicia**. Serve para demonstração; para guardar os dados, contrate o
+armazenamento persistente do Space e defina a variável `DADOS_DIR=/data`, ou rode em outro lugar
+com disco (Railway, servidor da empresa). O recorte grátis leva alguns segundos por foto na CPU
+básica.
+
 ## Configuração
 
 Copie `.env.exemplo` para `.env`. Tudo é opcional: sem nenhuma chave o sistema funciona só com o
@@ -78,6 +108,8 @@ recorte grátis, sem checagem por IA, gravando em `dados/saida`.
 | `PHOTOROOM_API_KEY`, `COTA_PHOTOROOM_MES` | Recorte pago e limite de imagens por mês |
 | `ANTHROPIC_API_KEY`, `MODELO_IA` | Checagem por IA. Padrão `claude-opus-5-5`; `claude-haiku-5-5` custa bem menos |
 | `DESTINO`, `NOVAERASYNC_URL`, `NOVAERASYNC_API_KEY` | Enviar as aprovadas para o Nova Era Sync |
+| `LUMI_USUARIO`, `LUMI_SENHA` | Pede usuário e senha para abrir a tela (recomendado em endereço público) |
+| `DADOS_DIR` | Onde ficam banco e imagens (no Docker: `/dados`) |
 
 ## Testes
 

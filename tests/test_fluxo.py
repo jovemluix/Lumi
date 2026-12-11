@@ -106,3 +106,13 @@ def test_vidro_vai_para_photoroom_no_auto(ambiente, monkeypatch):
     pipeline.receber_envio('1787', foto((180, 190, 230), 250, 900), '1787.png')
     pipeline.processar(db.proximo_da_fila())
     assert db.imagem('1787')['recorte_por'] == 'birefnet'
+
+
+def test_senha_opcional(ambiente, monkeypatch):
+    from app import config
+    from app.web import app
+    monkeypatch.setattr(config, 'LUMI_SENHA', 'segredo')
+    with TestClient(app) as c:
+        assert c.get('/').status_code == 401
+        assert c.get('/', auth=('lumi', 'errada')).status_code == 401
+        assert c.get('/', auth=('lumi', 'segredo')).status_code == 200

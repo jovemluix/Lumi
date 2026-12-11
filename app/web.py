@@ -1,12 +1,14 @@
 """Tela web: painel, fila de revisão, envio de fotos (portal) e detalhe do produto."""
+import base64
 import os
 import re
+import secrets
 import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -36,6 +38,24 @@ async def ciclo(app):
 
 app = FastAPI(title='Lumi', lifespan=ciclo)
 app.mount('/static', StaticFiles(directory=AQUI / 'static'), name='static')
+
+
+def senha_confere(cabecalho):
+    if not cabecalho.startswith('Basic '):
+        return False
+    try:
+        usuario, _, senha = base64.b64decode(cabecalho[6:]).decode().partition(':')
+    except Exception:
+        return False
+    return (secrets.compare_digest(usuario.encode(), config.LUMI_USUARIO.encode())
+            & secrets.compare_digest(senha.encode(), config.LUMI_SENHA.encode()))
+
+
+@app.middleware('http')
+async def exigir_senha(request: Request, seguir):
+    if config.LUMI_SENHA and not senha_confere(request.headers.get('authorization', '')):
+        return Response('Senha necessária', status_code=401, headers={'WWW-Authenticate': 'Basic realm="Lumi"'})
+    return await seguir(request)
 
 
 def voltar(request, padrao='/'):

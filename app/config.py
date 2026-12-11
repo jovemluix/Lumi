@@ -33,6 +33,10 @@ DESTINO = _env('DESTINO', 'pasta')
 NOVAERASYNC_URL = _env('NOVAERASYNC_URL')        # ex.: https://<projeto>.supabase.co/functions/v1/imagens
 NOVAERASYNC_API_KEY = _env('NOVAERASYNC_API_KEY')
 
+# Senha da tela (opcional). Com LUMI_SENHA preenchida, o navegador pede usuário e senha.
+LUMI_USUARIO = _env('LUMI_USUARIO', 'lumi')
+LUMI_SENHA = _env('LUMI_SENHA')
+
 MIN_LADO = 1000          # lado maior mínimo da imagem final, em pixels
 ALTURA_NE = 1600         # altura de referência das montagens do NE
 
