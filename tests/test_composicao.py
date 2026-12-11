@@ -81,3 +81,14 @@ def test_lado_a_lado_reduz_o_de_tras():
     # o da frente (vermelho) cobre parte do de trás: não há buraco entre eles na altura do meio
     linha = [a.getpixel((x, 700)) for x in range(im.width)]
     assert min(linha) == 255
+
+
+def test_lata_fina_com_familia_de_2_vira_fileira_de_3():
+    from PIL import Image
+    from app import composicao
+    latas = {'A': Image.new('RGBA', (100, 400), (255, 0, 0, 255)), 'B': Image.new('RGBA', (100, 400), (0, 0, 255, 255))}
+    _, sel, arr = composicao.montar_ne('A', ['A', 'B'], 'repetir', latas.__getitem__)
+    assert sel == ['B', 'A', 'B'] and arr == 'fileira'
+    caixas = {'A': Image.new('RGBA', (300, 400), (255, 0, 0, 255)), 'B': Image.new('RGBA', (300, 400), (0, 0, 255, 255))}
+    _, sel, _ = composicao.montar_ne('A', ['A', 'B'], 'repetir', caixas.__getitem__)
+    assert sel == ['B', 'A']

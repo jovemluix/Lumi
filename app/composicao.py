@@ -144,10 +144,12 @@ def montar_ne(principal, familia, modo, carregar):
     modo: 'repetir' ou 'sozinho'; carregar(cod) -> imagem recortada.
     Devolve (imagem, composicao, arranjo)."""
     sel = selecao(principal, familia, modo)
+    r = proporcao(aparar(carregar(principal)))
     if sel is None:
-        im = aparar(carregar(principal))
-        r = proporcao(im)
         sel = [principal] * (3 if r <= 0.45 or r > 1.80 else 2)   # garrafa e barra larga: 3
+    elif len(sel) == 2 and r <= 0.45:
+        # lata/garrafa fina com família de 2: fileira de 3 como os repetidos (outro, principal, outro)
+        sel = [sel[0], principal, sel[0]]
     imgs = {c: carregar(c) for c in set(sel)}
     # `montar` apara cada imagem (gera objetos novos), então repetir o mesmo código é seguro.
     im, arr = montar([imgs[c] for c in sel])
