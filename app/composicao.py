@@ -75,6 +75,9 @@ def selecao(principal, familia, modo):
     return None   # repetir: a quantidade depende do formato, definida em montar_ne
 
 
+ESCALA_ATRAS = 0.90   # no lado a lado, o produto de trás fica com 90% do tamanho do da frente
+
+
 def _cola(pecas, posicoes, ordem):
     W = max(x + p.width for p, (x, y) in zip(pecas, posicoes))
     H = max(y + p.height for p, (x, y) in zip(pecas, posicoes))
@@ -114,8 +117,17 @@ def montar(imgs, altura=None):
     pecas = [im.resize((max(1, int(im.width * h / im.height)), h), Image.LANCZOS) for im in imgs]
     w = pecas[-1].width
     if arr == 'lado_a_lado':
+        # quem fica atrás sai um pouco menor (cada passo para trás: ESCALA_ATRAS), alinhado pela base
+        pecas = [pecas[k].resize((max(1, int(pecas[k].width * ESCALA_ATRAS ** (n - 1 - k))),
+                                  max(1, int(h * ESCALA_ATRAS ** (n - 1 - k)))), Image.LANCZOS)
+                 if k < n - 1 else pecas[k] for k in range(n)]
         dx = max(0.30 * w, (PROP_ALVO * h - w) / (n - 1)) if r > 0.45 else 0.75 * w
-        dy = 0
+        dx = min(dx, 0.92 * pecas[-2].width)   # o principal sempre cobre um pouco o de trás
+        xs = [0]
+        for k in range(1, n):
+            xs.append(xs[-1] + min(dx, 0.92 * pecas[k - 1].width))
+        pos = [(int(x), h - pc.height) for x, pc in zip(xs, pecas)]
+        return _cola(pecas, pos, list(range(n))), arr
     elif arr in ('diagonal', 'cascata'):
         # desloca para a direita um tanto fixo e desce o suficiente para a imagem ficar ~quadrada
         dx = (0.30 if arr == 'diagonal' else 0.15) * w

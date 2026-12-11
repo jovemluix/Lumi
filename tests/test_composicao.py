@@ -65,3 +65,19 @@ def test_ecom_amplia_foto_pequena_e_avisa():
     im, alertas = composicao.imagem_ecom(produto(VERDE, 200, 400))
     assert max(im.size) == 1000
     assert alertas and 'pequena' in alertas[0]
+
+
+def test_lado_a_lado_reduz_o_de_tras():
+    from PIL import Image
+    from app import composicao
+    tras = Image.new('RGBA', (300, 500), (0, 0, 255, 255))
+    frente = Image.new('RGBA', (300, 500), (255, 0, 0, 255))
+    im, arr = composicao.montar([tras, frente], altura=1000)
+    assert arr == 'lado_a_lado'
+    a = im.getchannel('A')
+    assert im.height == 1000
+    # canto superior esquerdo vazio (o de trás é menor e apoiado na base), base esquerda preenchida
+    assert a.getpixel((5, 50)) == 0 and a.getpixel((5, 990)) == 255
+    # o da frente (vermelho) cobre parte do de trás: não há buraco entre eles na altura do meio
+    linha = [a.getpixel((x, 700)) for x in range(im.width)]
+    assert min(linha) == 255
