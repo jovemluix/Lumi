@@ -87,8 +87,10 @@ def limpar(im):
     return out, soltos
 
 
-def checar(im, soltos=0):
-    """Alertas automáticos do recorte. Lista vazia = sem suspeita."""
+def checar(im, soltos=0, rente=False):
+    """Alertas automáticos do recorte. Lista vazia = sem suspeita.
+    rente=True: imagem que já veio recortada justa no produto; ocupar a foto toda e encostar na
+    borda é normal, então esses dois alertas não se aplicam."""
     a = np.array(im)[:, :, 3]
     solido = a > 128
     alertas = []
@@ -97,9 +99,9 @@ def checar(im, soltos=0):
     cobertura = solido.mean()
     semi = ((a > 20) & (a < 235)).sum() / max(1, (a > 20).sum())
     borda = np.concatenate([solido[0], solido[-1], solido[:, 0], solido[:, -1]]).mean()
-    if cobertura > 0.85:
+    if cobertura > 0.85 and not rente:
         alertas.append('fundo pode não ter sido removido')
-    if borda > 0.02:
+    if borda > 0.02 and not rente:
         alertas.append('produto encosta na borda da foto (pode estar cortado)')
     if semi > 0.12:
         alertas.append('muita transparência (vidro/plástico): conferir bordas')
@@ -111,11 +113,25 @@ def checar(im, soltos=0):
 SUSPEITOS_PARA_PAGO = ('transparência', 'fundo pode', 'recorte vazio')
 
 
+def ja_recortada(im):
+    """Imagem que já chegou sem fundo: tem canal alfa e a maior parte da borda é transparente."""
+    if 'A' not in im.getbands() and 'transparency' not in im.info:
+        return False
+    a = np.asarray(im.convert('RGBA'))[..., 3]
+    borda = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]])
+    return (borda < 10).mean() >= 0.30
+
+
 def recortar(dados_imagem, nome='imagem.png', modo=None, dificil=False):
     """Devolve (imagem_rgba_limpa, quem_recortou, alertas). modo: birefnet | photoroom | auto.
-    dificil=True (vidro/transparente pelo nome): no modo auto vai direto para o pago, se houver cota."""
+    dificil=True (vidro/transparente pelo nome): no modo auto vai direto para o pago, se houver cota.
+    Sem modo forçado, uma imagem que já veio recortada é usada como está (não gasta cota)."""
+    forcado = modo is not None
     modo = modo or config.RECORTE
     original = Image.open(io.BytesIO(dados_imagem))
+    if not forcado and ja_recortada(original):
+        im, soltos = limpar(original.convert('RGBA'))
+        return im, 'ja_recortada', checar(im, soltos, rente=True)
     if modo == 'auto' and dificil and config.PHOTOROOM_API_KEY and db.cota_usada() < config.COTA_PHOTOROOM_MES:
         modo = 'photoroom'
     if modo == 'photoroom':

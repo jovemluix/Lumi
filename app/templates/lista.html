@@ -19,7 +19,7 @@
     <header>
       <a href="/produto/{{ i.cod }}"><b>{{ i.cod }}</b></a> · {{ i.nome }}
       {% if i.familia %}<span class="etiqueta">família</span>{% endif %}
-      {% if i.recorte_por %}<span class="etiqueta">{{ i.recorte_por }}</span>{% endif %}
+      {% if i.recorte_por %}<span class="etiqueta">{{ i.recorte_por|replace("ja_recortada","já recortada") }}</span>{% endif %}
     </header>
     {% if status in ('revisar', 'aprovado') %}
     <div class="fotos">

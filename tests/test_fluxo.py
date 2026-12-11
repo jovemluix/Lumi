@@ -116,3 +116,22 @@ def test_senha_opcional(ambiente, monkeypatch):
         assert c.get('/').status_code == 401
         assert c.get('/', auth=('lumi', 'errada')).status_code == 401
         assert c.get('/', auth=('lumi', 'segredo')).status_code == 200
+
+
+def test_imagem_ja_recortada_nao_passa_no_recorte(ambiente, monkeypatch):
+    import io
+    from PIL import Image
+    from app import recorte
+    chamadas = []
+    monkeypatch.setattr(recorte, 'recortar_birefnet', lambda im: chamadas.append(1) or im)
+    im = Image.new('RGBA', (600, 1000), (0, 0, 0, 0))
+    im.paste(Image.new('RGBA', (400, 900), (200, 30, 30, 255)), (100, 50))
+    buf = io.BytesIO(); im.save(buf, 'PNG')
+    out, quem, _ = recorte.recortar(buf.getvalue())
+    assert quem == 'ja_recortada' and not chamadas and out.size == (600, 1000)
+    # pedir para refazer força o recorte
+    _, quem, _ = recorte.recortar(buf.getvalue(), modo='birefnet')
+    assert quem == 'birefnet' and chamadas
+    # foto comum (sem transparência) continua indo para o recorte
+    buf2 = io.BytesIO(); im.convert('RGB').save(buf2, 'JPEG')
+    assert not recorte.ja_recortada(Image.open(buf2))

@@ -4,7 +4,7 @@
 <h1>{{ p.cod }} · {{ p.nome }}</h1>
 <p class="dica">EAN {{ p.ean or '—' }} ·
   Situação: <b>{{ status.get(img.status, 'fora da fila') if img else 'fora da fila' }}</b>
-  {% if img and img.recorte_por %}· recorte: {{ img.recorte_por }}{% endif %}</p>
+  {% if img and img.recorte_por %}· recorte: {{ img.recorte_por|replace("ja_recortada","já veio recortada") }}{% endif %}</p>
 
 {% if img %}
 <div class="fotos grande">
