@@ -85,3 +85,10 @@ def test_kit_com_varias_unidades_fica_em_outra_familia():
         ('4', 'DESOD BOM AR ELET REF 16ML 2UN LIRIO BCO/ALGOD'),
     ])
     assert fam['1'] == fam['2'] and fam['3'] == fam['4'] and fam['1'] != fam['3']
+
+
+def test_so_cera_automotiva_fica_sozinha():
+    from app import catalogo
+    assert catalogo.modo_ne_automatico('CERA AUTOM LUXCAR 200G') == 'sozinho'
+    assert catalogo.modo_ne_automatico('CERA LIQ POLIF BRIL MAX SH 500ML INCOLOR') == 'repetir'
+    assert catalogo.modo_ne_automatico('CERA FINALIZ MURIEL 70G') == 'repetir'

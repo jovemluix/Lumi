@@ -12,11 +12,12 @@ RE_LEVE_PAGUE = re.compile(r'(?<![A-Z0-9])(?:LEVE|LV|L)\.?\s?' + _NUM + r'\s?(?:
                            r'(?:PAGUE|PG|P)\.?\s?' + _NUM + r'\s?(KG|GR|ML|LT|G|L)(?![A-Z])')
 
 # Palavras que indicam produto que aparece SOZINHO no NE (eletro, utilidades, automotivo...).
+# Cera só a automotiva (cera de chão, de cabelo ou depilatória segue a regra normal).
 PALAVRAS_SOZINHO = {
     'PANELA', 'CHALEIRA', 'LIQUIDIFICADOR', 'LIQUIDIF', 'VENTILADOR', 'VENT', 'FERRO', 'CAFETEIRA',
     'SANDUICHEIRA', 'TORRADEIRA', 'BATEDEIRA', 'MIXER', 'FRITADEIRA', 'AIRFRYER', 'MICROONDAS',
     'FORNO', 'GRILL', 'ASPIRADOR', 'SECADOR', 'CHAPINHA', 'PROCESSADOR', 'ESPREMEDOR', 'BEBEDOURO',
-    'CERA', 'ESCADA', 'BICICLETA', 'TV', 'TELEVISOR', 'GELADEIRA', 'FOGAO', 'COOLER', 'CAIXA TERMICA',
+    'CERA AUTO', 'CERA LUXCAR', 'SINTETICA AUTO', 'ESCADA', 'BICICLETA', 'TV', 'TELEVISOR', 'GELADEIRA', 'FOGAO', 'COOLER', 'CAIXA TERMICA',
 }
 # Embalagens de vidro/transparentes: o recorte grátis erra mais nelas (tampa e borda do vidro).
 PALAVRAS_VIDRO = {
