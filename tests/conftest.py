@@ -6,6 +6,7 @@ import pytest
 from PIL import Image
 
 os.environ.setdefault('TRABALHADOR', '0')
+os.environ.setdefault('LUMI_SEM_ARQUIVO_ENV', '1')
 
 
 def foto(cor, w=400, h=900, tela=(1000, 1000)):

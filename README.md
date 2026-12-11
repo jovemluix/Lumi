@@ -48,7 +48,22 @@ A imagem do NE nunca fica mais larga que alta.
 Famílias são encontradas pelo nome do cadastro (mesmo produto e tamanho, mudando sabor/fragrância).
 Na tela **Enviar fotos** dá para marcar que as fotos enviadas são da mesma família.
 
-## Rodar
+## Rodar no seu computador (mais fácil)
+
+**Windows**
+1. Instale o **Python 3.12 ou 3.13** em python.org/downloads e marque **"Add python.exe to PATH"**.
+2. No GitHub, clique em **Code → Download ZIP** e descompacte numa pasta (ex.: `Documentos\Lumi`).
+3. Dê dois cliques em **`iniciar.bat`**. Na primeira vez ele instala tudo e baixa o modelo de
+   recorte (~1 GB), o que leva alguns minutos. Depois abre `http://localhost:8000` no navegador.
+4. Para desligar, feche a janela preta. Para ligar de novo, dois cliques no `iniciar.bat`.
+
+**Mac/Linux**: `sh iniciar.sh`.
+
+As chaves (Photoroom etc.) vão no arquivo `.env`, criado na primeira vez a partir do `.env.exemplo`.
+Os dados ficam na pasta `dados`, e as imagens aprovadas em `dados\saida\ECOM` e `dados\saida\NE`.
+O computador precisa de pelo menos 8 GB de memória.
+
+## Rodar com Docker
 
 Com Docker (recomendado):
 
@@ -70,7 +85,7 @@ pip install -r requirements.txt
 ```
 
 ```bash
-sh scripts/baixar_modelo.sh
+python scripts/baixar_modelo.py
 ```
 
 ```bash

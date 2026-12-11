@@ -3,6 +3,25 @@ import os
 from pathlib import Path
 
 
+def _ler_arquivo_env(caminho='.env'):
+    """Lê o .env da pasta atual (quando roda sem Docker). Variáveis já definidas têm prioridade."""
+    arq = Path(caminho)
+    if not arq.is_file():
+        return
+    for linha in arq.read_text(encoding='utf-8-sig').splitlines():
+        linha = linha.strip()
+        if not linha or linha.startswith('#') or '=' not in linha:
+            continue
+        nome, valor = linha.split('=', 1)
+        valor = valor.strip().strip('"').strip("'")
+        if valor:
+            os.environ.setdefault(nome.strip(), valor)
+
+
+if os.getenv('LUMI_SEM_ARQUIVO_ENV') != '1':
+    _ler_arquivo_env()
+
+
 def _env(nome, padrao=''):
     return os.getenv(nome, padrao).strip()
 

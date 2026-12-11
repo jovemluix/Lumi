@@ -29,7 +29,7 @@ def _birefnet():
         import onnxruntime as ort
         if not config.MODELO_BIREFNET.exists():
             raise FileNotFoundError(
-                f'Modelo não encontrado em {config.MODELO_BIREFNET}. Rode scripts/baixar_modelo.sh')
+                f'Modelo não encontrado em {config.MODELO_BIREFNET}. Rode iniciar.bat (Windows), iniciar.sh ou python scripts/baixar_modelo.py')
         so = ort.SessionOptions()
         so.enable_cpu_mem_arena = False
         so.enable_mem_pattern = False

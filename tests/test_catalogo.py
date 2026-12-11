@@ -45,3 +45,17 @@ def test_embalagem_dificil():
     assert catalogo.embalagem_dificil('VINHO FRA J DE VILLEBOIS 750ML PINOT NOIT')
     assert catalogo.embalagem_dificil('DT LIQ LIMPOL 500ML COCO')
     assert not catalogo.embalagem_dificil('SABAO BAR YPE PERF 180G GLIC COCO')
+
+
+def test_le_arquivo_env(tmp_path, monkeypatch):
+    from app import config
+    (tmp_path / '.env').write_text('# comentario\nLUMI_TESTE_A=um\nLUMI_TESTE_B=\nLUMI_TESTE_C="tres"\n', encoding='utf-8')
+    monkeypatch.setenv('LUMI_TESTE_C', 'ja_definida')
+    monkeypatch.delenv('LUMI_TESTE_A', raising=False)
+    monkeypatch.delenv('LUMI_TESTE_B', raising=False)
+    config._ler_arquivo_env(tmp_path / '.env')
+    import os
+    assert os.environ['LUMI_TESTE_A'] == 'um'
+    assert 'LUMI_TESTE_B' not in os.environ
+    assert os.environ['LUMI_TESTE_C'] == 'ja_definida'
+    monkeypatch.delenv('LUMI_TESTE_A')
