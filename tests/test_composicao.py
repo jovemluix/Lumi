@@ -77,7 +77,9 @@ def test_lado_a_lado_reduz_o_de_tras():
     a = im.getchannel('A')
     assert im.height == 1000
     # canto superior esquerdo vazio (o de trás é menor e apoiado na base), base esquerda preenchida
-    assert a.getpixel((5, 50)) == 0 and a.getpixel((5, 990)) == 255
+    assert a.getpixel((5, 50)) == 0 and a.getpixel((5, 930)) == 255
+    # a base do de trás fica um pouco acima da base do da frente
+    assert a.getpixel((5, 990)) == 0 and a.getpixel((im.width - 5, 990)) == 255
     # o da frente (vermelho) cobre parte do de trás: não há buraco entre eles na altura do meio
     linha = [a.getpixel((x, 700)) for x in range(im.width)]
     assert min(linha) == 255

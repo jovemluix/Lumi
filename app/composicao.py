@@ -76,6 +76,7 @@ def selecao(principal, familia, modo):
 
 
 ESCALA_ATRAS = 0.90   # no lado a lado, o produto de trás fica com 90% do tamanho do da frente
+SUBIDA_ATRAS = 0.04   # ... e a base dele fica 4% da altura acima da base do da frente
 
 
 def _cola(pecas, posicoes, ordem):
@@ -126,7 +127,8 @@ def montar(imgs, altura=None):
         xs = [0]
         for k in range(1, n):
             xs.append(xs[-1] + min(dx, 0.92 * pecas[k - 1].width))
-        pos = [(int(x), h - pc.height) for x, pc in zip(xs, pecas)]
+        # e sobe um pouquinho (SUBIDA_ATRAS da altura por passo), dando a ideia de profundidade
+        pos = [(int(x), h - pc.height - int(SUBIDA_ATRAS * h * (n - 1 - k))) for k, (x, pc) in enumerate(zip(xs, pecas))]
         return _cola(pecas, pos, list(range(n))), arr
     elif arr in ('diagonal', 'cascata'):
         # desloca para a direita um tanto fixo e desce o suficiente para a imagem ficar ~quadrada
