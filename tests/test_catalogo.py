@@ -106,3 +106,9 @@ def test_masculino_e_feminino_ficam_em_familias_separadas():
     fam = descobrir_familias([('1', 'DA REXONA 200ML MASC INVISIBLE'), ('2', 'DA REXONA 200ML MASC ANTIBAC'),
                               ('3', 'DA REXONA 200ML FEM COTTON DRY'), ('4', 'DA REXONA 200ML FEM INVISIBLE')])
     assert fam['1'] == fam['2'] and fam['3'] == fam['4'] and fam['1'] != fam['3']
+
+
+def test_ar_condicionado_fica_sozinho():
+    from app.catalogo import modo_ne_automatico
+    assert modo_ne_automatico('AR COND SPLIT PHILC 12000BTUS WIFII INT + EXT') == 'sozinho'
+    assert modo_ne_automatico('ARROZ TIO JOAO 1KG') == 'repetir'
