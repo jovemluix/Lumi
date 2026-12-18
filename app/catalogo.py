@@ -58,6 +58,11 @@ def tamanho(nome):
     return valor, unidade, ini, fim, texto
 
 
+GENEROS = {'MASC': {'MASC', 'MASCULINO', 'MEN', 'HOMEM'},
+           'FEM': {'FEM', 'FEMININO', 'WOMEN', 'MULHER'},
+           'INF': {'INF', 'INFANTIL', 'KIDS', 'BABY'}}
+
+
 def chaves_familia(nome):
     """Duas chaves candidatas.
     A: tudo até o tamanho (a variação vem depois: 'DT LIQ LIMPOL 500ML COCO').
@@ -72,6 +77,10 @@ def chaves_familia(nome):
     kit = re.match(r'(?:L\d+P\d+UN|\d+\s?UN[D]?)\b', depois)
     if kit:
         tam, depois = f'{tam} {kit.group(0).replace(" ", "")}', depois[kit.end():].strip()
+    # masculino, feminino e infantil não se misturam no mesmo NE (desodorante, shampoo...)
+    genero = next((g for g, ps in GENEROS.items() if set(depois.split()) & ps), None)
+    if genero and not (set(antes.split()) & GENEROS[genero]):
+        tam = f'{tam} {genero}'
     a = f'{antes} {tam}' if depois else None
     toks = antes.split()
     b = f"{' '.join(toks[:-1])} {tam}" if len(toks) >= 3 and not depois else None

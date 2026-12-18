@@ -99,3 +99,10 @@ def test_eletro_abreviado_fica_sozinho():
     assert catalogo.modo_ne_automatico('BATED ELGIN 127V 500W INOX SILVER') == 'sozinho'
     assert catalogo.modo_ne_automatico('CHURRASQ ELET MONDIAL 127V 60HZ') == 'sozinho'
     assert catalogo.modo_ne_automatico('SAB LIQUID LUX 250ML') == 'repetir'
+
+
+def test_masculino_e_feminino_ficam_em_familias_separadas():
+    from app.catalogo import descobrir_familias
+    fam = descobrir_familias([('1', 'DA REXONA 200ML MASC INVISIBLE'), ('2', 'DA REXONA 200ML MASC ANTIBAC'),
+                              ('3', 'DA REXONA 200ML FEM COTTON DRY'), ('4', 'DA REXONA 200ML FEM INVISIBLE')])
+    assert fam['1'] == fam['2'] and fam['3'] == fam['4'] and fam['1'] != fam['3']
