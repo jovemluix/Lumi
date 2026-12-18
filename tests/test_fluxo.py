@@ -170,3 +170,16 @@ def test_tela_juntar(ambiente, tmp_path):
         assert sorted(db.familia(db.produto('1')['familia'])) == ['1', '2']
         r = c.post('/acao/1', data={'acao': 'juntar', 'codigos': '77'}, follow_redirects=True)
         assert 'Fora do cadastro: 77' in r.text
+
+
+def test_alerta_quando_recorte_pega_so_parte_do_produto():
+    from PIL import Image
+    from app import recorte
+    foto = Image.new('RGB', (1000, 1000), 'white')
+    foto.paste(Image.new('RGB', (800, 600), (200, 30, 30)), (100, 200))   # pacote grande
+    rec = Image.new('RGBA', (1000, 1000), (0, 0, 0, 0))
+    rec.paste(Image.new('RGBA', (200, 300, ), (250, 220, 200, 255)), (400, 350))   # só o "bebê"
+    assert recorte.perdeu_parte(foto, rec)
+    inteiro = Image.new('RGBA', (1000, 1000), (0, 0, 0, 0))
+    inteiro.paste(Image.new('RGBA', (800, 600), (200, 30, 30, 255)), (100, 200))
+    assert not recorte.perdeu_parte(foto, inteiro)

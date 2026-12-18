@@ -19,6 +19,8 @@ PALAVRAS_SOZINHO = {
     'FORNO', 'GRILL', 'ASPIRADOR', 'SECADOR', 'CHAPINHA', 'PROCESSADOR', 'ESPREMEDOR', 'BEBEDOURO',
     'CERA AUTO', 'CERA LUXCAR', 'SINTETICA AUTO', 'ESCADA', 'BICICLETA', 'TV', 'TELEVISOR', 'GELADEIRA', 'FOGAO', 'COOLER', 'CAIXA TERMICA',
 }
+# Abreviações do cadastro que só valem como primeira palavra (BATED = batedeira, CHURRASQ...).
+INICIO_SOZINHO = {'BATED', 'CHURRASQ', 'CHURRASQUEIRA', 'PIPOQUEIRA', 'LIQUID', 'MICRO'}
 # Embalagens de vidro/transparentes: o recorte grátis erra mais nelas (tampa e borda do vidro).
 PALAVRAS_VIDRO = {
     'VINHO', 'ESPUMANTE', 'CHAMPAGNE', 'TEQUILA', 'VODKA', 'WHISKY', 'WHISKEY', 'GIN', 'RUM', 'LICOR',
@@ -98,6 +100,8 @@ def modo_ne_automatico(nome):
     """'sozinho' para produto grande/eletro; 'repetir' para o resto."""
     n = normalizar(nome)
     palavras = set(n.split())
+    if n.split()[:1] and n.split()[0] in INICIO_SOZINHO:
+        return 'sozinho'
     if palavras & PALAVRAS_SOZINHO or any(p in n for p in PALAVRAS_SOZINHO if ' ' in p):
         return 'sozinho'
     t = tamanho(n)

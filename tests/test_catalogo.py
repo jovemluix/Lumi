@@ -92,3 +92,10 @@ def test_so_cera_automotiva_fica_sozinha():
     assert catalogo.modo_ne_automatico('CERA AUTOM LUXCAR 200G') == 'sozinho'
     assert catalogo.modo_ne_automatico('CERA LIQ POLIF BRIL MAX SH 500ML INCOLOR') == 'repetir'
     assert catalogo.modo_ne_automatico('CERA FINALIZ MURIEL 70G') == 'repetir'
+
+
+def test_eletro_abreviado_fica_sozinho():
+    from app import catalogo
+    assert catalogo.modo_ne_automatico('BATED ELGIN 127V 500W INOX SILVER') == 'sozinho'
+    assert catalogo.modo_ne_automatico('CHURRASQ ELET MONDIAL 127V 60HZ') == 'sozinho'
+    assert catalogo.modo_ne_automatico('SAB LIQUID LUX 250ML') == 'repetir'

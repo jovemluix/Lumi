@@ -110,7 +110,44 @@ def checar(im, soltos=0, rente=False):
     return alertas
 
 
-SUSPEITOS_PARA_PAGO = ('transparência', 'fundo pode', 'recorte vazio')
+SUSPEITOS_PARA_PAGO = ('transparência', 'fundo pode', 'recorte vazio', 'parte do produto')
+
+
+def area_do_objeto_na_foto(original):
+    """Caixa (x0, y0, x1, y1) do que não é fundo na foto original, olhando a cor da borda.
+    None se a foto não tem fundo liso (aí não dá para comparar)."""
+    rgb = np.asarray(original.convert('RGB')).astype(int)
+    borda = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
+    cor = np.median(borda, axis=0)
+    if np.abs(borda - cor).max(axis=1).mean() > 25:   # borda variada: foto com cenário
+        return None
+    obj = np.abs(rgb - cor).max(axis=2) > 30
+    ys, xs = np.where(obj)
+    if len(xs) < 100:
+        return None
+    return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+
+
+def perdeu_parte(original, im):
+    """True se o recorte ficou bem menor que o objeto da foto (ex.: pegou só o bebê do pacote)."""
+    caixa = area_do_objeto_na_foto(original)
+    a = np.asarray(im)[:, :, 3] > 128
+    if caixa is None or not a.any():
+        return False
+    ys, xs = np.where(a)
+    area_rec = (xs.max() + 1 - xs.min()) * (ys.max() + 1 - ys.min())
+    area_obj = (caixa[2] - caixa[0]) * (caixa[3] - caixa[1])
+    return area_rec < 0.6 * area_obj
+
+
+ALERTA_PARTE = 'o recorte pode ter deixado parte do produto de fora (comparar com a original)'
+
+
+def _checar_completo(original, im, soltos):
+    alertas = checar(im, soltos)
+    if perdeu_parte(original, im):
+        alertas.append(ALERTA_PARTE)
+    return alertas
 
 
 def ja_recortada(im):
@@ -136,14 +173,14 @@ def recortar(dados_imagem, nome='imagem.png', modo=None, dificil=False):
         modo = 'photoroom'
     if modo == 'photoroom':
         im, soltos = limpar(recortar_photoroom(dados_imagem, nome))
-        return im, 'photoroom', checar(im, soltos)
+        return im, 'photoroom', _checar_completo(original, im, soltos)
     im, soltos = limpar(recortar_birefnet(original))
-    alertas = checar(im, soltos)
+    alertas = _checar_completo(original, im, soltos)
     if modo == 'auto' and config.PHOTOROOM_API_KEY and any(
             s in a for a in alertas for s in SUSPEITOS_PARA_PAGO):
         try:
             im2, soltos2 = limpar(recortar_photoroom(dados_imagem, nome))
-            return im2, 'photoroom', checar(im2, soltos2)
+            return im2, 'photoroom', _checar_completo(original, im2, soltos2)
         except SemCota:
             alertas.append('cota da Photoroom esgotada: ficou o recorte grátis')
     return im, 'birefnet', alertas
