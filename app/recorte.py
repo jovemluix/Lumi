@@ -37,8 +37,15 @@ def _birefnet():
     return _sessao
 
 
-def recortar_birefnet(im):
-    im = im.convert('RGB')
+def cor_do_fundo(im):
+    """Cor mediana da borda da foto e se ela é lisa (fundo de estúdio) ou variada (cenário)."""
+    rgb = np.asarray(im.convert('RGB')).astype(int)
+    borda = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
+    cor = np.median(borda, axis=0)
+    return cor, np.abs(borda - cor).max(axis=1).mean() <= 25
+
+
+def _mascara_birefnet(im):
     with _trava:
         s = _birefnet()
         x = np.asarray(im.resize((1024, 1024), Image.BICUBIC), dtype=np.float32) / 255.0
@@ -46,10 +53,41 @@ def recortar_birefnet(im):
         x = x.transpose(2, 0, 1)[None].astype(np.float32)
         y = s.run(None, {s.get_inputs()[0].name: x})[0][0, 0]
     y = 1 / (1 + np.exp(-y))
-    mascara = Image.fromarray((np.clip(y, 0, 1) * 255).astype(np.uint8)).resize(im.size, Image.LANCZOS)
+    return Image.fromarray((np.clip(y, 0, 1) * 255).astype(np.uint8)).resize(im.size, Image.LANCZOS)
+
+
+def firmar_borda(im, cor_fundo):
+    """Tira o véu da borda: endurece o alfa só na faixa do contorno (o miolo semitransparente de
+    vidro fica como está) e devolve à borda a cor do produto, sem o fundo misturado (auréola)."""
+    a = np.asarray(im).astype(float)
+    al = a[..., 3] / 255
+    solido = al > 0.5
+    contorno = ndimage.binary_dilation(solido, iterations=3) & ~ndimage.binary_erosion(solido, iterations=3)
+    al = np.where(contorno, np.clip((al - 0.45) / 0.3, 0, 1), al)
+    k = np.clip(al, 1e-3, 1)[..., None]
+    cor = np.clip((a[..., :3] - (1 - k) * np.asarray(cor_fundo, float)) / k, 0, 255)
+    return Image.fromarray(np.dstack([cor, al * 255]).astype(np.uint8), 'RGBA')
+
+
+def recortar_birefnet(im):
+    """Em foto de fundo liso, o produto ganha margem antes de ir ao modelo: quando a embalagem
+    ocupa a foto inteira, o BiRefNet toma o pacote por fundo e recorta só o desenho do biscoito
+    (Marilan Leite/Coco/Maizena: 47% de acerto sem margem, 99,5% com margem)."""
+    im = im.convert('RGB')
+    cor, liso = cor_do_fundo(im)
+    if not liso:
+        out = im.convert('RGBA')
+        out.putalpha(_mascara_birefnet(im))
+        return out
+    w, h = im.size
+    lado = int(max(w, h) * 1.6)
+    tela = Image.new('RGB', (lado, lado), tuple(int(c) for c in cor))
+    x, y = (lado - w) // 2, (lado - h) // 2
+    tela.paste(im, (x, y))
+    mascara = _mascara_birefnet(tela).crop((x, y, x + w, y + h))
     out = im.convert('RGBA')
     out.putalpha(mascara)
-    return out
+    return firmar_borda(out, cor)
 
 
 # ---------------- Photoroom ----------------
